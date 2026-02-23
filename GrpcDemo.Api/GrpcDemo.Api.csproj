@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Allow integration test project to use the internal Program class -->
+    <InternalsVisibleTo>GrpcDemo.Tests.Integration</InternalsVisibleTo>
+  </PropertyGroup>
+
+  <!--
+    The API project does NOT compile the proto itself.
+    It gets all generated stubs (including MarketDataBase) from GrpcDemo.Core,
+    which is the single owner of the proto. This prevents duplicate type errors
+    when GrpcDemo.Tests.Integration references both projects.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\GrpcDemo.Core\GrpcDemo.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.64.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "API and MAUI",
+    "Projects": [
+      {
+        "Path": "GrpcDemo.Api\\GrpcDemo.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "GrpcDemo.Maui\\GrpcDemo.Maui.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="GrpcDemo.Maui.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:GrpcDemo.Maui.Pages"
+    Title="gRPC Demo"
+    FlyoutBehavior="Disabled">
+
+    <TabBar>
+        <ShellContent
+            Title="Unary"
+            Icon="dot_net_bot.png"
+            ContentTemplate="{DataTemplate pages:DashboardPage}"
+            Route="DashboardPage" />
+
+        <ShellContent
+            Title="Server Stream"
+            Icon="dot_net_bot.png"
+            ContentTemplate="{DataTemplate pages:StreamingPage}"
+            Route="StreamingPage" />
+
+        <ShellContent
+            Title="Client Stream"
+            Icon="dot_net_bot.png"
+            ContentTemplate="{DataTemplate pages:BatchTradesPage}"
+            Route="BatchTradesPage" />
+
+        <ShellContent
+            Title="BiDir"
+            Icon="dot_net_bot.png"
+            ContentTemplate="{DataTemplate pages:LiveTradingPage}"
+            Route="LiveTradingPage" />
+    </TabBar>
+
+</Shell>

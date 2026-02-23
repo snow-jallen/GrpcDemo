@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    BIDIRECTIONAL STREAMING gRPC Demo
+    Client sends orders; server simultaneously pushes fills, price updates, and alerts.
+    Neither side blocks waiting for the other — true full-duplex over one HTTP/2 stream.
+-->
+<ContentPage
+    x:Class="GrpcDemo.Maui.Pages.LiveTradingPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:models="clr-namespace:GrpcDemo.Core.Models;assembly=GrpcDemo.Core"
+    xmlns:vm="clr-namespace:GrpcDemo.Core.ViewModels;assembly=GrpcDemo.Core"
+    x:DataType="vm:LiveTradingViewModel"
+    Title="Bidirectional Streaming — Live Trading">
+
+    <ContentPage.Resources>
+        <toolkit:IsNotNullOrEmptyConverter x:Key="NotNullOrEmpty" />
+        <toolkit:InvertedBoolConverter     x:Key="Not" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*" Padding="12" RowSpacing="10">
+
+        <!-- Top: controls -->
+        <VerticalStackLayout Grid.Row="0" Spacing="8">
+
+            <Border BackgroundColor="#FDF4FF" StrokeShape="RoundRectangle 8" Padding="10">
+                <Label TextColor="#6B21A8" FontSize="13">
+                    <Label.Text>BIDIRECTIONAL: Both sides stream concurrently. Send orders any time; the server streams back fills and live prices simultaneously — full-duplex over one HTTP/2 connection.</Label.Text>
+                </Label>
+            </Border>
+
+            <!-- Connect / Disconnect row -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="⚡ Connect"
+                        Command="{Binding ConnectCommand}"
+                        BackgroundColor="#7C3AED"
+                        TextColor="White"
+                        CornerRadius="8" />
+                <Button Grid.Column="1"
+                        Text="✖ Disconnect"
+                        Command="{Binding DisconnectCommand}"
+                        BackgroundColor="#991B1B"
+                        TextColor="White"
+                        CornerRadius="8" />
+            </Grid>
+
+            <!-- Connected indicator -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsConnected}">
+                <Ellipse Grid.Column="0" Fill="#22C55E" WidthRequest="10" HeightRequest="10" VerticalOptions="Center" />
+                <Label Grid.Column="1" Text="Connected — bidirectional stream open" TextColor="#16A34A" FontSize="13" VerticalOptions="Center" />
+            </Grid>
+
+            <Separator />
+
+            <!-- Subscribe symbols -->
+            <Label Text="Subscribe to Symbols" FontAttributes="Bold" FontSize="13" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="AAPL,MSFT,NVDA"
+                       Text="{Binding SubscribeSymbols}"
+                       IsEnabled="{Binding IsConnected}" />
+                <Button Grid.Column="1"
+                        Text="Subscribe"
+                        Command="{Binding SubscribeCommand}"
+                        BackgroundColor="#0891B2"
+                        TextColor="White"
+                        CornerRadius="8"
+                        WidthRequest="100" />
+            </Grid>
+
+            <!-- Order entry -->
+            <Label Text="Place Order" FontAttributes="Bold" FontSize="13" />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Entry Grid.Column="0" Placeholder="Symbol" Text="{Binding OrderSymbol}" TextTransform="Uppercase" IsEnabled="{Binding IsConnected}" />
+                <Entry Grid.Column="1" Placeholder="Qty" Text="{Binding OrderQuantity}" Keyboard="Numeric" IsEnabled="{Binding IsConnected}" />
+                <Entry Grid.Column="2" Placeholder="Limit (0=mkt)" Text="{Binding LimitPrice}" Keyboard="Numeric" IsEnabled="{Binding IsConnected}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="▲ Buy"
+                        Command="{Binding BuyCommand}"
+                        BackgroundColor="#16A34A"
+                        TextColor="White"
+                        CornerRadius="8" />
+                <Button Grid.Column="1"
+                        Text="▼ Sell"
+                        Command="{Binding SellCommand}"
+                        BackgroundColor="#DC2626"
+                        TextColor="White"
+                        CornerRadius="8" />
+            </Grid>
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#DC2626"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmpty}}" />
+        </VerticalStackLayout>
+
+        <!-- Bottom: live prices + event log side-by-side -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+
+            <!-- Live prices -->
+            <VerticalStackLayout Grid.Column="0">
+                <Label Text="Live Prices" FontAttributes="Bold" TextColor="#6B7280" Margin="0,0,0,4" />
+                <CollectionView ItemsSource="{Binding LivePrices}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:PriceUpdatedEvent">
+                            <Border BackgroundColor="#1F2937" StrokeShape="RoundRectangle 6" Padding="8" Margin="0,2">
+                                <Grid RowDefinitions="Auto,Auto">
+                                    <Label Grid.Row="0" Text="{Binding Symbol}"
+                                           FontAttributes="Bold" TextColor="White" FontSize="14" />
+                                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                                        <Label Grid.Column="0"
+                                               Text="{Binding Price, StringFormat='${0:F2}'}"
+                                               TextColor="#34D399" FontAttributes="Bold" />
+                                        <Label Grid.Column="1"
+                                               Text="{Binding ChangePercent, StringFormat='{0:+0.00;-0.00}%'}"
+                                               TextColor="#9CA3AF" FontSize="11" VerticalOptions="End" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+
+            <!-- Event log -->
+            <VerticalStackLayout Grid.Column="1">
+                <Label Text="Event Log" FontAttributes="Bold" TextColor="#6B7280" Margin="0,0,0,4" />
+                <CollectionView ItemsSource="{Binding EventLog}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Label Text="{Binding .}"
+                                   FontSize="11"
+                                   TextColor="#374151"
+                                   Margin="0,2"
+                                   FontFamily="OpenSansRegular" />
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+
+        </Grid>
+
+    </Grid>
+</ContentPage>

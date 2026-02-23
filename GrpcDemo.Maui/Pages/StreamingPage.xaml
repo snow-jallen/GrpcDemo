@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    SERVER STREAMING gRPC Demo
+    The server pushes new price updates every N ms without the client polling.
+-->
+<ContentPage
+    x:Class="GrpcDemo.Maui.Pages.StreamingPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:models="clr-namespace:GrpcDemo.Core.Models;assembly=GrpcDemo.Core"
+    xmlns:vm="clr-namespace:GrpcDemo.Core.ViewModels;assembly=GrpcDemo.Core"
+    x:DataType="vm:StreamingViewModel"
+    Title="Server Streaming — Live Prices">
+
+    <ContentPage.Resources>
+        <toolkit:IsNotNullOrEmptyConverter x:Key="NotNullOrEmpty" />
+        <toolkit:InvertedBoolConverter     x:Key="Not" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="12">
+
+        <!-- Controls -->
+        <VerticalStackLayout Grid.Row="0" Spacing="10">
+
+            <Border BackgroundColor="#F0FDF4" StrokeShape="RoundRectangle 8" Padding="12">
+                <Label TextColor="#166534" FontSize="13">
+                    <Label.Text>SERVER STREAMING: Server pushes updates at the configured interval. No polling — the HTTP/2 stream stays open and the server writes whenever data is ready.</Label.Text>
+                </Label>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="Symbol (e.g. TSLA)"
+                       Text="{Binding Symbol}"
+                       TextTransform="Uppercase"
+                       IsEnabled="{Binding IsStreaming, Converter={StaticResource Not}}" />
+                <Label Grid.Column="1"
+                       Text="{Binding UpdateIntervalMs, StringFormat='{0}ms'}"
+                       VerticalOptions="Center" TextColor="#6B7280" />
+            </Grid>
+
+            <Slider Minimum="200" Maximum="2000" Value="{Binding UpdateIntervalMs}"
+                    IsEnabled="{Binding IsStreaming, Converter={StaticResource Not}}" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="▶  Start"
+                        Command="{Binding StartStreamingCommand}"
+                        BackgroundColor="#16A34A"
+                        TextColor="White"
+                        CornerRadius="8" />
+                <Button Grid.Column="1"
+                        Text="■  Stop"
+                        Command="{Binding StopStreamingCommand}"
+                        BackgroundColor="#DC2626"
+                        TextColor="White"
+                        CornerRadius="8" />
+            </Grid>
+
+            <!-- Live price badge -->
+            <Border BackgroundColor="#1F2937"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="16"
+                    IsVisible="{Binding LatestQuote, Converter={toolkit:IsNotNullConverter}}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Grid.Column="0">
+                        <Label Text="{Binding LatestQuote.Symbol}"
+                               FontSize="20" FontAttributes="Bold"
+                               TextColor="White" />
+                        <Label Text="{Binding LatestQuote.Timestamp, StringFormat='{0:HH:mm:ss.fff}'}"
+                               TextColor="#9CA3AF" FontSize="11" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="1"
+                           Text="{Binding LatestQuote.Price, StringFormat='${0:F2}'}"
+                           FontSize="28" FontAttributes="Bold"
+                           TextColor="#34D399"
+                           VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#DC2626"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmpty}}" />
+        </VerticalStackLayout>
+
+        <!-- History list -->
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding QuoteHistory}"
+                        Header="Price History (last 50 ticks)">
+            <CollectionView.HeaderTemplate>
+                <DataTemplate>
+                    <Label Text="Price History (last 50 ticks)"
+                           FontAttributes="Bold" TextColor="#6B7280"
+                           Margin="0,8,0,4" />
+                </DataTemplate>
+            </CollectionView.HeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:StockQuote">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Padding="4,6" ColumnSpacing="8">
+                        <Label Grid.Column="0"
+                               Text="{Binding Timestamp, StringFormat='{0:HH:mm:ss}'}"
+                               TextColor="#9CA3AF" FontSize="12"
+                               VerticalOptions="Center" />
+                        <Label Grid.Column="1"
+                               Text="{Binding Symbol}"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                        <Label Grid.Column="2"
+                               Text="{Binding Price, StringFormat='${0:F2}'}"
+                               HorizontalOptions="End"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+    </Grid>
+</ContentPage>

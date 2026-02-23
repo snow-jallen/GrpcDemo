@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(ls /c/Users/jonathan.allen/code/GrpcDemo/GrpcDemo.Maui/*.xaml 2>/dev/null && ls /c/Users/jonathan.allen/code/GrpcDemo/GrpcDemo.Maui/*.cs 2>/dev/null)"
+    ]
+  }
+}

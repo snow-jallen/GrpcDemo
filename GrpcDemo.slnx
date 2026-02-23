@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="GrpcDemo.Api/GrpcDemo.Api.csproj" />
+  <Project Path="GrpcDemo.Core/GrpcDemo.Core.csproj" />
+  <Project Path="GrpcDemo.Maui/GrpcDemo.Maui.csproj" />
+  <Project Path="GrpcDemo.Tests.Integration/GrpcDemo.Tests.Integration.csproj" />
+  <Project Path="GrpcDemo.Tests.Unit/GrpcDemo.Tests.Unit.csproj" />
+</Solution>

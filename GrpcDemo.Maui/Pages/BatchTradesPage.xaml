@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    CLIENT STREAMING gRPC Demo
+    Build a basket of trades locally, then stream them all to the server in one call.
+-->
+<ContentPage
+    x:Class="GrpcDemo.Maui.Pages.BatchTradesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:models="clr-namespace:GrpcDemo.Core.Models;assembly=GrpcDemo.Core"
+    xmlns:vm="clr-namespace:GrpcDemo.Core.ViewModels;assembly=GrpcDemo.Core"
+    x:DataType="vm:BatchTradesViewModel"
+    Title="Client Streaming — Batch Trades">
+
+    <ContentPage.Resources>
+        <toolkit:IsNotNullConverter    x:Key="NotNull" />
+        <toolkit:IsNotNullOrEmptyConverter x:Key="NotNullOrEmpty" />
+        <toolkit:InvertedBoolConverter x:Key="Not" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="12">
+
+        <!-- Trade entry form -->
+        <VerticalStackLayout Grid.Row="0" Spacing="10">
+
+            <Border BackgroundColor="#FFF7ED" StrokeShape="RoundRectangle 8" Padding="12">
+                <Label TextColor="#92400E" FontSize="13">
+                    <Label.Text>CLIENT STREAMING: Queue trades locally, then send them all to the server in a single long-lived stream. The server accumulates and replies once with an aggregate summary.</Label.Text>
+                </Label>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Entry Grid.Column="0" Placeholder="Symbol" Text="{Binding TradeSymbol}" TextTransform="Uppercase" />
+                <Entry Grid.Column="1" Placeholder="Price" Text="{Binding TradePrice}" Keyboard="Numeric" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Entry Grid.Column="0" Placeholder="Quantity" Text="{Binding TradeQuantity}" Keyboard="Numeric" />
+                <Picker Grid.Column="1" SelectedItem="{Binding TradeDirection}">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type models:TradeDirection}">
+                            <models:TradeDirection>Buy</models:TradeDirection>
+                            <models:TradeDirection>Sell</models:TradeDirection>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="+ Add to Basket"
+                        Command="{Binding AddTradeCommand}"
+                        BackgroundColor="#F59E0B"
+                        TextColor="White"
+                        CornerRadius="8" />
+                <Button Grid.Column="1"
+                        Text="Clear"
+                        Command="{Binding ClearTradesCommand}"
+                        BackgroundColor="#6B7280"
+                        TextColor="White"
+                        CornerRadius="8"
+                        WidthRequest="80" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <!-- Pending trades list -->
+        <CollectionView Grid.Row="1" ItemsSource="{Binding PendingTrades}">
+            <CollectionView.Header>
+                <Label Text="Pending Basket" FontAttributes="Bold" TextColor="#6B7280" Margin="0,4,0,4" />
+            </CollectionView.Header>
+            <CollectionView.EmptyView>
+                <Label Text="No trades added yet. Use the form above to build your basket."
+                       TextColor="#9CA3AF" HorizontalOptions="Center"
+                       Margin="0,20" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:Trade">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" Padding="4,8" ColumnSpacing="8">
+                        <Border Grid.Column="0"
+                                BackgroundColor="#10B981"
+                                StrokeShape="RoundRectangle 4"
+                                Padding="6,2">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border"
+                                             Binding="{Binding Direction}"
+                                             Value="{x:Static models:TradeDirection.Sell}">
+                                    <Setter Property="BackgroundColor" Value="#EF4444" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label Text="{Binding Direction}" TextColor="White" FontSize="11" />
+                        </Border>
+                        <Label Grid.Column="1" Text="{Binding Symbol}" FontAttributes="Bold" VerticalOptions="Center" />
+                        <Label Grid.Column="2" Text="{Binding Quantity, StringFormat='{0} shares'}" TextColor="#6B7280" VerticalOptions="Center" />
+                        <Label Grid.Column="3" Text="{Binding Price, StringFormat='${0:F2}'}" HorizontalOptions="End" VerticalOptions="Center" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Submit + Summary -->
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+
+            <Button Text="📤  Submit All Trades via gRPC Stream"
+                    Command="{Binding SubmitTradesCommand}"
+                    BackgroundColor="#7C3AED"
+                    TextColor="White"
+                    CornerRadius="8" />
+
+            <ActivityIndicator IsRunning="{Binding IsSubmitting}"
+                               IsVisible="{Binding IsSubmitting}"
+                               Color="#7C3AED" />
+
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#DC2626"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmpty}}" />
+
+            <!-- Summary card -->
+            <Border IsVisible="{Binding LastSummary, Converter={StaticResource NotNull}}"
+                    BackgroundColor="#F5F3FF"
+                    Stroke="#7C3AED"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*" RowSpacing="4">
+                    <Label Grid.Row="0" Grid.ColumnSpan="2"
+                           Text="Submission Summary" FontAttributes="Bold"
+                           TextColor="#5B21B6" />
+                    <Label Grid.Row="1" Grid.Column="0" Text="Total Trades" TextColor="#6B7280" />
+                    <Label Grid.Row="1" Grid.Column="1" Text="{Binding LastSummary.TotalTrades}" HorizontalOptions="End" />
+                    <Label Grid.Row="2" Grid.Column="0" Text="Buy / Sell" TextColor="#6B7280" />
+                    <Label Grid.Row="2" Grid.Column="1"
+                           Text="{Binding LastSummary.BuyCount, StringFormat='{0} / '}"
+                           HorizontalOptions="End" />
+                    <Label Grid.Row="3" Grid.Column="0" Text="Total Value" TextColor="#6B7280" />
+                    <Label Grid.Row="3" Grid.Column="1"
+                           Text="{Binding LastSummary.TotalValue, StringFormat='${0:N2}'}"
+                           HorizontalOptions="End" FontAttributes="Bold" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+    </Grid>
+</ContentPage>

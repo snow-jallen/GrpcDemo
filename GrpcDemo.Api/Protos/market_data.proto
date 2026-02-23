@@ -1,0 +1,139 @@
+syntax = "proto3";
+
+option csharp_namespace = "GrpcDemo.Protos";
+
+package grpcdemo;
+
+import "google/protobuf/timestamp.proto";
+
+// MarketDataService showcases all four gRPC communication patterns:
+//   1. Unary RPC           - GetQuote
+//   2. Server Streaming    - StreamQuotes
+//   3. Client Streaming    - SubmitTrades
+//   4. Bidirectional       - LiveTradingSession
+service MarketData {
+  // UNARY: Classic single request → single response.
+  // Advantage: Simple, works like a regular HTTP call but with typed contracts,
+  // code generation, and built-in deadline/cancellation propagation.
+  rpc GetQuote (GetQuoteRequest) returns (QuoteResponse);
+
+  // SERVER STREAMING: Client sends one request, server streams many responses.
+  // Advantage: Server pushes data as it becomes available without client polling.
+  // Perfect for real-time feeds, progress notifications, live dashboards.
+  rpc StreamQuotes (StreamQuotesRequest) returns (stream QuoteResponse);
+
+  // CLIENT STREAMING: Client sends many requests, server responds once at the end.
+  // Advantage: Efficient batch uploads - avoids per-request HTTP overhead.
+  // Perfect for telemetry ingestion, bulk trade submission, log shipping.
+  rpc SubmitTrades (stream TradeRequest) returns (TradesSummary);
+
+  // BIDIRECTIONAL STREAMING: Both sides stream concurrently and independently.
+  // Advantage: Full-duplex communication over a single long-lived connection.
+  // Perfect for chat, collaborative tools, live order books, game state sync.
+  rpc LiveTradingSession (stream ClientMessage) returns (stream ServerMessage);
+}
+
+// ── Unary messages ────────────────────────────────────────────────────────────
+
+message GetQuoteRequest {
+  string symbol = 1;
+}
+
+message QuoteResponse {
+  string symbol    = 1;
+  double price     = 2;
+  double change    = 3;
+  double change_percent = 4;
+  int64  volume    = 5;
+  google.protobuf.Timestamp timestamp = 6;
+}
+
+// ── Server streaming messages ─────────────────────────────────────────────────
+
+message StreamQuotesRequest {
+  string symbol           = 1;
+  int32  update_interval_ms = 2; // Push cadence; defaults to 500 ms
+  int32  max_updates      = 3;   // 0 = stream forever; N = stop after N pushes
+}
+
+// ── Client streaming messages ─────────────────────────────────────────────────
+
+message TradeRequest {
+  string         symbol    = 1;
+  TradeDirection direction = 2;
+  int32          quantity  = 3;
+  double         price     = 4;
+}
+
+enum TradeDirection {
+  TRADE_DIRECTION_UNSPECIFIED = 0;
+  TRADE_DIRECTION_BUY  = 1;
+  TRADE_DIRECTION_SELL = 2;
+}
+
+message TradesSummary {
+  int32  total_trades = 1;
+  int32  buy_count    = 2;
+  int32  sell_count   = 3;
+  double total_value  = 4;
+}
+
+// ── Bidirectional streaming messages ─────────────────────────────────────────
+
+// Messages FROM the client
+message ClientMessage {
+  oneof payload {
+    SubscribeRequest subscribe   = 1;
+    PlaceOrderRequest place_order = 2;
+  }
+}
+
+message SubscribeRequest {
+  repeated string symbols = 1;
+}
+
+message PlaceOrderRequest {
+  string         client_order_id = 1;
+  string         symbol          = 2;
+  TradeDirection direction       = 3;
+  int32          quantity        = 4;
+  double         limit_price     = 5; // 0 = market order
+}
+
+// Messages FROM the server
+message ServerMessage {
+  oneof payload {
+    OrderAck     order_ack    = 1;
+    OrderFill    order_fill   = 2;
+    PriceUpdate  price_update = 3;
+    AlertMessage alert        = 4;
+  }
+}
+
+message OrderAck {
+  string client_order_id = 1;
+  string server_order_id = 2;
+  string status          = 3; // "ACCEPTED" | "REJECTED"
+  string reason          = 4;
+}
+
+message OrderFill {
+  string         server_order_id  = 1;
+  string         symbol           = 2;
+  TradeDirection direction        = 3;
+  int32          filled_quantity  = 4;
+  double         fill_price       = 5;
+  google.protobuf.Timestamp fill_time = 6;
+}
+
+message PriceUpdate {
+  string symbol         = 1;
+  double price          = 2;
+  double change_percent = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message AlertMessage {
+  string text     = 1;
+  string severity = 2; // "INFO" | "WARNING" | "ERROR"
+}

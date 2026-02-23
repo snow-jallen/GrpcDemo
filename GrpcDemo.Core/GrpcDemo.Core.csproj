@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!--
+    Core is the single owner of the proto file.
+    GrpcServices="Both" generates:
+      • MarketData.MarketDataBase   — used by the API to implement the service
+      • MarketData.MarketDataClient — used by the MAUI app and integration tests
+    Both the API and MAUI projects reference Core; no project duplicates the stubs.
+  -->
+  <ItemGroup>
+    <Protobuf Include="..\GrpcDemo.Api\Protos\market_data.proto"
+              GrpcServices="Both"
+              Link="Protos\market_data.proto" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.33.5" />
+    <!--
+      Grpc.Net.Client provides the client stubs and Grpc.Core.Api (which contains
+      ServerCallContext, IServerStreamWriter, etc. used by the generated server base class).
+      Grpc.AspNetCore is intentionally NOT referenced here — it pulls in
+      Microsoft.AspNetCore.App which has no runtime pack for iOS/Android/macCatalyst.
+      Grpc.AspNetCore is only needed in GrpcDemo.Api where the server actually runs.
+    -->
+    <PackageReference Include="Grpc.Net.Client" Version="2.76.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.78.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

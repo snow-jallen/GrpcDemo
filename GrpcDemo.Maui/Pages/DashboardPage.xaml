@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    UNARY gRPC Demo
+    One request → one response. Tap "Get Quote" to fire a single RPC call.
+-->
+<ContentPage
+    x:Class="GrpcDemo.Maui.Pages.DashboardPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:vm="clr-namespace:GrpcDemo.Core.ViewModels;assembly=GrpcDemo.Core"
+    x:DataType="vm:DashboardViewModel"
+    Title="Unary RPC — Get Quote">
+
+    <ContentPage.Resources>
+        <toolkit:IsNotNullConverter   x:Key="NotNull" />
+        <toolkit:IsNullConverter      x:Key="IsNull" />
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="NotNullOrEmpty" />
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <!-- Pattern description -->
+            <Border BackgroundColor="#EFF6FF" StrokeShape="RoundRectangle 8" Padding="12">
+                <Label TextColor="#1E40AF" FontSize="13">
+                    <Label.Text>UNARY: One request → one response, like a standard REST call but with binary encoding, code-gen'd types, and built-in deadline propagation.</Label.Text>
+                </Label>
+            </Border>
+
+            <!-- Input -->
+            <Label Text="Symbol" FontAttributes="Bold" />
+            <Entry Placeholder="e.g. AAPL"
+                   Text="{Binding Symbol}"
+                   TextTransform="Uppercase"
+                   ReturnCommand="{Binding FetchQuoteCommand}" />
+
+            <Button Text="Get Quote"
+                    Command="{Binding FetchQuoteCommand}"
+                    BackgroundColor="#3B82F6"
+                    TextColor="White"
+                    CornerRadius="8" />
+
+            <!-- Loading indicator -->
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               Color="#3B82F6" />
+
+            <!-- Error -->
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="#DC2626"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmpty}}" />
+
+            <!-- Quote card -->
+            <Border IsVisible="{Binding CurrentQuote, Converter={StaticResource NotNull}}"
+                    BackgroundColor="White"
+                    Stroke="#E5E7EB"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="16">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                      ColumnDefinitions="*,*"
+                      RowSpacing="8">
+
+                    <Label Grid.Row="0" Grid.ColumnSpan="2"
+                           Text="{Binding CurrentQuote.Symbol}"
+                           FontSize="28" FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+
+                    <Label Grid.Row="1" Grid.ColumnSpan="2"
+                           Text="{Binding CurrentQuote.Price, StringFormat='${0:F2}'}"
+                           FontSize="36" FontAttributes="Bold"
+                           TextColor="#111827"
+                           HorizontalOptions="Center" />
+
+                    <Label Grid.Row="2" Grid.Column="0" Text="Change" TextColor="#6B7280" />
+                    <Label Grid.Row="2" Grid.Column="1"
+                           Text="{Binding CurrentQuote.Change, StringFormat='{0:+0.00;-0.00}'}"
+                           HorizontalOptions="End" />
+
+                    <Label Grid.Row="3" Grid.Column="0" Text="Change %" TextColor="#6B7280" />
+                    <Label Grid.Row="3" Grid.Column="1"
+                           Text="{Binding CurrentQuote.ChangePercent, StringFormat='{0:+0.00;-0.00}%'}"
+                           HorizontalOptions="End" />
+
+                    <Label Grid.Row="4" Grid.Column="0" Text="Volume" TextColor="#6B7280" />
+                    <Label Grid.Row="4" Grid.Column="1"
+                           Text="{Binding CurrentQuote.Volume, StringFormat='{0:N0}'}"
+                           HorizontalOptions="End" />
+                </Grid>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
